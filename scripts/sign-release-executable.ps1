@@ -18,7 +18,12 @@ if (-not $env:RUNNER_TEMP) {
 
 $certificate = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetRandomFileName() + '.pfx')
 try {
-    [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:SIGNING_PFX_BASE64))
+    try {
+        $certificateBytes = [Convert]::FromBase64String($env:SIGNING_PFX_BASE64)
+    } catch {
+        throw 'SIGNING_PFX_BASE64 must contain the Base64-encoded contents of the PFX file. Replace the GitHub Actions secret with the output of the encoding command in the README.'
+    }
+    [IO.File]::WriteAllBytes($certificate, $certificateBytes)
     & (Join-Path $PSScriptRoot 'sign-windows-executable.ps1') `
         -CertificatePath $certificate `
         -CertificatePassword $env:SIGNING_PFX_PASSWORD `

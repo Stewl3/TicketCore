@@ -16,7 +16,7 @@ The release installer contains the executable only, not the checkout's ticket or
 
 ### Required test signatures
 
-The workflow signs the application before packaging it, then signs the installer, using the same password-protected, self-signed code-signing certificate for testing. Create one on Windows, keeping the PFX and password private: password
+The workflow signs the application before packaging it, then signs the installer, using the same password-protected, self-signed code-signing certificate for testing. Create one on Windows, keeping the PFX and password private:
 
 ```powershell
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=TicketCore Test Signing' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable
@@ -24,7 +24,7 @@ $password = Read-Host 'PFX password' -AsSecureString
 Export-PfxCertificate -Cert $cert -FilePath "$env:USERPROFILE\TicketCore-test-signing.pfx" -Password $password
 ```
 
-In the repository's GitHub Actions secrets, set `SIGNING_PFX_PASSWORD` to that password and `SIGNING_PFX_BASE64` to the output of `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\TicketCore-test-signing.pfx"))`. Treat that output like the private key: do not commit or share it. The runner deletes its temporary PFX after each signing step. If either secret is missing or signing fails, the release fails.
+In the repository's GitHub Actions secrets, set `SIGNING_PFX_PASSWORD` to that password and `SIGNING_PFX_BASE64` to the output of `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\TicketCore-test-signing.pfx"))`. Paste only the complete Base64 output, not the command, file path, or PFX file itself. If the workflow reports invalid Base64, replace the `SIGNING_PFX_BASE64` secret with that output and rerun the release job. Treat that output like the private key: do not commit or share it. The runner deletes its temporary PFX after each signing step. If either secret is missing or signing fails, the release fails.
 
 The signatures are untrusted on other machines unless they explicitly trust the test certificate. Do not ask users to trust it for production; a trusted publisher requires a certificate from a recognized code-signing provider and a release signing setup that supports it.
 

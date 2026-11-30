@@ -45,6 +45,23 @@ if ($Description -eq 'failure') {
         }
     }
 
+    $base64 = $env:SIGNING_PFX_BASE64
+    $env:SIGNING_PFX_BASE64 = 'not valid base64!'
+    $errorMessage = ''
+    try {
+        & $script -ExecutablePath 'test.exe' -Description 'success'
+    } catch {
+        $errorMessage = $_.Exception.Message
+    } finally {
+        $env:SIGNING_PFX_BASE64 = $base64
+    }
+    if ($errorMessage -notmatch 'SIGNING_PFX_BASE64 must contain the Base64-encoded contents of the PFX file') {
+        throw "Invalid Base64 did not fail as expected: $errorMessage"
+    }
+    if (@(Get-ChildItem -LiteralPath $testRoot -Filter '*.pfx').Count -ne 0) {
+        throw 'Temporary certificate was not removed after invalid Base64.'
+    }
+
     & $script -ExecutablePath 'test.exe' -Description 'success'
     if (@(Get-ChildItem -LiteralPath $testRoot -Filter '*.pfx').Count -ne 0) {
         throw 'Temporary certificate was not removed after signing.'

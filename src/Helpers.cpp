@@ -588,6 +588,29 @@ namespace Helpers {
         return value.substr(start, end - start + 1);
     }
 
+    static bool isProBookSerial(const string &serial_number) {
+        return serial_number.size() >= 3 &&
+               toupper(static_cast<unsigned char>(serial_number[0])) == '5' &&
+               toupper(static_cast<unsigned char>(serial_number[1])) == 'C' &&
+               toupper(static_cast<unsigned char>(serial_number[2])) == 'D';
+    }
+
+    static string getModelForSerial(const string &serial_number) {
+        return isProBookSerial(serial_number) ? "HP ProBook 440 G10" : "HP Fortis G9";
+    }
+
+    static string getLaptopTypeForSerial(const string &laptop_type, const string &serial_number) {
+        const bool touchscreen = laptop_type == "LCD N08933-001" || laptop_type == "LCD N43566-001";
+        const bool proBookLcd = laptop_type == "LCD N43565-001" || laptop_type == "LCD N43566-001";
+        if (isProBookSerial(serial_number)) {
+            return touchscreen ? "LCD N43566-001" : "LCD N43565-001";
+        }
+        if (proBookLcd) {
+            return touchscreen ? "LCD N08933-001" : "LCD N08935-001";
+        }
+        return laptop_type;
+    }
+
     static bool parseTicketBlock(const string &block, string &laptop_type, int &ticket_number, string &serial_number, string &parts_list) {
         vector<string> lines;
         string line;
@@ -629,9 +652,9 @@ namespace Helpers {
 
         serial_number = ticketLine.substr(cursor, nextSpace - cursor);
 
-        const string needsToken = "HP Fortis G9 needs - ";
+        const string needsToken = " needs - ";
         size_t needsPos = ticketLine.find(needsToken, nextSpace);
-        if (needsPos == string::npos) {
+        if (needsPos == string::npos || ticketLine.compare(nextSpace, 4, " HP ") != 0) {
             return false;
         }
 
@@ -792,7 +815,7 @@ namespace Helpers {
                     }
 
                     if (reviewChoice == "3") {
-                        char currentTouchscreen = (newLaptopType == "LCD N08933-001") ? 'Y' : 'N';
+                        char currentTouchscreen = (newLaptopType == "LCD N08933-001" || newLaptopType == "LCD N43566-001") ? 'Y' : 'N';
                         string touchscreenInput;
                         if (!promptLine("Is the Laptop touchscreen? (Y/N): ", touchscreenInput)) {
                             cout << "LCD type was not changed." << "\n";
@@ -1041,8 +1064,9 @@ namespace Helpers {
 
     string buildTicketBlock(const string &laptop_type, int ticket_number, const string &serial_number, const string &parts_list) {
         ostringstream block;
-        block << laptop_type << "\n";
-        block << "Service Ticket " << ticket_number << " " << serial_number << " HP Fortis G9 needs - ";
+        block << getLaptopTypeForSerial(laptop_type, serial_number) << "\n";
+        block << "Service Ticket " << ticket_number << " " << serial_number << " "
+              << getModelForSerial(serial_number) << " needs - ";
 
         if (!parts_list.empty()) {
             block << parts_list << " ";
@@ -1106,8 +1130,9 @@ namespace Helpers {
     }
 
     void printTicket(int ticket_number, const string &serial_number, const string &laptop_type, const string &parts_list) {
-        cout << "\n" << laptop_type << "\n"
-             << "Service Ticket " << ticket_number << " " << serial_number << " HP Fortis G9 needs - ";
+        cout << "\n" << getLaptopTypeForSerial(laptop_type, serial_number) << "\n"
+             << "Service Ticket " << ticket_number << " " << serial_number << " "
+             << getModelForSerial(serial_number) << " needs - ";
 
         if (!parts_list.empty()) {
             cout << parts_list << " ";
